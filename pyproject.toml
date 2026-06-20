@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "perceptron-to-transformer"
+version = "0.0.1"
+description = "perceptron-to-transformer: the genealogy of neural computation, 1943 -> 2026, as one runnable relay."
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+notebooks = ["jupytext", "nbconvert", "ipykernel"]
+models = ["torch"]   # later rungs (S4+)
+dev = ["pytest"]
+
+[tool.setuptools]
+packages = ["perceptron_to_transformer"]
+
+[tool.jupytext]
+formats = "notebooks//py:percent,notebooks//ipynb"

@@ -1,0 +1,28 @@
+# Pre-registered relay hypotheses (RAIE: written BEFORE the experiments run).
+# Each rung predicts where a model PASSES and where it WALLS. Falsifiable.
+seed: 42
+hypotheses:
+  H1_mp_cannot_learn:
+    slice: S1
+    claim: "McCulloch-Pitts has no learning rule; by construction no training loop exists."
+    metric: "structural (n/a)"
+  H2_perceptron_fails_xor:
+    slice: S2
+    claim: "Single-layer perceptron on XOR cannot exceed chance separation."
+    metric: "xor_accuracy <= 0.75"
+  H3_mlp_solves_xor:
+    slice: S3
+    claim: "2-layer MLP + backprop reaches ~100% on XOR."
+    metric: "xor_accuracy >= 0.99"
+  H4_rnn_decays_with_gap:
+    slice: S4
+    claim: "Vanilla RNN recall accuracy falls as gap grows; LSTM holds longer."
+    metric: "corr(recall_accuracy, gap) < 0 for RNN"
+  H5_attention_flat_recall:
+    slice: S5
+    claim: "Self-attention recall accuracy stays ~flat across gap lengths."
+    metric: "var(recall_accuracy over gap) < RNN"
+  H6_pretrain_scales:
+    slice: S6
+    claim: "Toy next-token val loss decreases monotonically with model width."
+    metric: "val_loss decreasing in width"
