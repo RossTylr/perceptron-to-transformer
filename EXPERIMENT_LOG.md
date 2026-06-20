@@ -48,3 +48,22 @@ Format: `## [YYYY-MM-DD] Sx - title`, then result lines.
 - hypothesis cells: H1 (structural, no learning) / H2 0.25<=0.75 / H3 1.00>=0.99 / H4 corr=-0.74<0 / H5 min 1.00>=0.99 flat / H6 monotone non-increasing -> all PASS
 - determinism gate: 4/4 ladder rungs reproduce (double-run SHA-256 match at seed=42)
 - no source changes; prior entries retained verbatim (append-only)
+
+## [2026-06-20] docs - teaching-expansion prose pass across all 9 notebooks
+- scope: markdown-only additions to the jupytext `.py` sources (00-07 + 99); no
+  code, seeds, hypotheses, or printed assertions touched (+314 lines of prose, .py)
+- intent: front-loaded triple-register intros were strong, but cells between code
+  were bare `##` titles - added per-output interpretation, jargon glosses, and one
+  worked numeric example / mini-derivation per rung (user-requested "full teaching
+  expansion, evenly")
+- highlights: 01 why XOR caps at 0.75 (3-of-4 line); 02 perceptron update walked +
+  oscillation; 03 chain-rule sketch + "lift into hidden space"; 04 sensitivity arrays
+  read as geometric decay, Jacobian/spectral-radius/CEC glosses; 05 Q/K/V + worked
+  softmax + heatmap-reading guide; 06 power-law-on-log-x reading; 07 schematic-reading
+  captions + RLVR gloss; 99 Minard band-reading guide
+- regen: `jupytext --to ipynb notebooks/*.py` (sync is a no-op - .ipynb carry no
+  pairing metadata), then `nbconvert --execute --inplace` all 9
+- notebook gate: all 9 execute clean, zero errors/tracebacks
+- hypothesis cells unchanged and still green: H1-H6 -> all PASS (prose-only change)
+- library guard: `pytest -q` 8 passed; determinism unaffected (no generator touched)
+- env: python 3.12 (/opt/anaconda3) / numpy 1.26.4 / nbconvert 7.10.0 / jupytext 1.19.3

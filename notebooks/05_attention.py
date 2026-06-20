@@ -36,6 +36,32 @@ seed_everything(42); viz.apply_minard_style()
 
 # %% [markdown]
 # ## One head reads any position in a single hop
+#
+# **Q, K, V in plain words.** Attention reframes memory as *lookup*. Every position
+# emits three vectors: a **query** ("what am I looking for?"), a **key** ("what do I
+# offer?"), and a **value** ("what I will hand over if matched"). A position scores
+# every other position by how well its query aligns with their keys (a dot product),
+# turns those scores into weights that sum to 1 (softmax), and reads back the
+# weighted blend of their values. No information is squeezed through a running state
+# - each position pulls directly from any other in **one hop**.
+#
+# **Worked example - softmax(Q K^T / sqrt(d)) V on a 2-token toy.** Say the last
+# position's query lands scores `[2.0, 0.0]` against the keys at two earlier
+# positions (after dividing by `sqrt(d)`, which just keeps the numbers from blowing
+# up as the vector dimension `d` grows). Softmax exponentiates and normalises:
+# `e^2 / (e^2 + e^0) ~ 0.88` and `e^0 / (e^2 + e^0) ~ 0.12`. So the output is
+# `0.88 * value_1 + 0.12 * value_2` - almost entirely the first position's value.
+# Those two weights `[0.88, 0.12]` are one row of the attention matrix `A`. Crucially
+# they were *computed from this input*; a different input yields different scores and
+# thus a different wiring. That is the rung's whole thesis - **input-conditioned
+# weights**.
+#
+# **How to read the heatmap below.** We hand-build a head whose last-position query
+# is aligned to the key sitting `gap` steps back. The heatmap is the matrix `A`:
+# rows are "from" positions, columns are "to" positions, brightness is weight. You
+# will see a single bright cell (or short bright diagonal) offset from the diagonal
+# by exactly `gap` - the read head reaching straight to the answer position. One
+# bright off-diagonal stripe = one hop = `O(1)` reach, no matter how large `gap` is.
 
 # %%
 length, gap = 50, 40
@@ -47,7 +73,18 @@ plt.show()
 
 # %% [markdown]
 # ## Recall stays flat where recurrence decayed
-# Same task as S4 - compare the curves.
+# Same task as S4 - compare the curves. In notebook 04 the RNN's accuracy slid
+# toward chance as `gap` grew (geometric decay); here the line should sit pinned at
+# the top across *every* gap. Same task, same gaps, different architecture - so the
+# flatness is caused purely by the `O(1)` path length attention provides. This is
+# the single most important before/after comparison in the whole relay.
+#
+# *Gloss - the cost of the gift.* Reaching everywhere in one hop is not free: scoring
+# every position against every other builds an `n x n` attention matrix, so compute
+# and memory grow as **O(n^2)** in sequence length `n`. And the work spent per token
+# is *fixed* regardless of how hard the token is. Those two facts - the quadratic
+# cost and the constant per-token compute - are precisely the walls notebooks 06 and
+# 07 push against.
 
 # %%
 gaps = [2, 10, 20, 30, 40]

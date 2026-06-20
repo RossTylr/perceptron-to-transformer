@@ -31,6 +31,32 @@ seed_everything(42); viz.apply_minard_style()
 
 # %% [markdown]
 # ## Hand-wired gates work
+#
+# **The neuron in one line.** A McCulloch-Pitts unit computes
+# `output = 1 if (w . x) >= theta else 0`, where `w . x` is the dot product
+# `w[0]*x[0] + w[1]*x[1]` and `theta` is a threshold. That is the whole machine:
+# a weighted vote with a cut-off.
+#
+# **Worked example - AND, wired as `w = [1, 1]`, `theta = 2`.** Walk the four rows
+# of the truth table by hand:
+#
+# | `x` | `w . x` | `>= 2`? | output |
+# |---|---|---|---|
+# | `(0,0)` | `0` | no  | 0 |
+# | `(0,1)` | `1` | no  | 0 |
+# | `(1,0)` | `1` | no  | 0 |
+# | `(1,1)` | `2` | yes | 1 |
+#
+# Only "both inputs on" clears the threshold - exactly AND. OR is the same wiring
+# with `theta = 1` (any single input suffices). Nothing here is *learned*: a human
+# chose `w` and `theta` so the arithmetic would land correctly. The cell below
+# checks those hand-wired gates against the truth tables in `tasks`.
+#
+# *Gloss - "linearly separable".* Picture the four inputs as corners of a unit
+# square. `w . x = theta` is a straight line across that square; the neuron fires
+# on one side and not the other. A function is **linearly separable** when one
+# such line can put all the "fire" corners on one side. AND and OR pass this test;
+# XOR, as we are about to see, does not.
 
 # %%
 for kind in ["and", "or"]:
@@ -47,6 +73,17 @@ plt.show()
 # %% [markdown]
 # ## The wall: no single threshold unit can do XOR
 # We brute-force a grid of weights/thresholds; none gets all four XOR cases right.
+#
+# **Why the ceiling is exactly 0.75 (3 out of 4).** XOR wants to fire on `(0,1)`
+# and `(1,0)` but stay silent on `(0,0)` and `(1,1)`. On the unit square those two
+# "fire" corners sit on *opposite* ends of a diagonal, with the two "silent"
+# corners on the other diagonal - the classic checkerboard. No straight line can
+# keep both fire-corners on one side while keeping both silent-corners on the
+# other: any line you draw correctly classifies at most **three** of the four
+# points. So the best achievable accuracy a single threshold unit can reach is
+# 3/4 = 0.75, and the brute-force search below confirms it never beats that. This
+# is the 1969 wall (Minsky & Papert): a single linear unit is fundamentally blind
+# to XOR, no matter how its weights are tuned.
 
 # %%
 Xx, yx = tasks.xor()
@@ -60,7 +97,12 @@ print(f"best XOR accuracy achievable by ONE threshold unit: {best:.2f}  (cannot 
 
 # %% [markdown]
 # ## Hypothesis check - H1
-# H1 is *structural*: McCulloch-Pitts has no learning rule at all.
+# H1 is *structural*: McCulloch-Pitts has no learning rule at all. We are not
+# measuring an accuracy here - we are asserting a property of the *object*. The
+# check below asks whether the model exposes any machinery for changing its own
+# weights (`fit`, `grads`). It does not, and that absence is the whole point of
+# this rung: the intelligence lives entirely in the human who set `w` and `theta`.
+# The next notebook hands that job to the machine.
 
 # %%
 mp = M.mp_gate("and")

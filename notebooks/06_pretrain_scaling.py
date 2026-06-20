@@ -34,6 +34,13 @@ seed_everything(42); viz.apply_minard_style()
 # %% [markdown]
 # ## The toy task: predict the next token from the last two
 # A fixed random map of `(prev2, prev1) -> next` over a 10-symbol vocabulary.
+#
+# *Gloss - "self-supervised".* Notice the label `y` is just *the next symbol in the
+# sequence* - it was already sitting in the data; nobody had to annotate it. That is
+# the trick that made scale possible: any raw text is simultaneously the input (all
+# tokens so far) and the answer key (the token that actually came next). Unlimited
+# unlabelled text becomes unlimited training signal. Here we mimic that with a fixed
+# random `(prev2, prev1) -> next` rule the model must reverse-engineer from examples.
 
 # %%
 X, y = tasks.markov(n_seq=2000, order=2, vocab=10, seed=42)
@@ -42,6 +49,17 @@ print("next token:", y[:5])
 
 # %% [markdown]
 # ## Bigger models fit the rule better - a toy scaling law
+#
+# **How to read the curve (and what a "power law" is).** We train the same model at
+# widths `[2, 4, 8, 16, 32, 64]` and plot validation loss against width on a
+# **log-x** axis. A *power law* `loss ~ width^(-a)` is the empirical shape real
+# scaling laws take; plotted against a logarithmic capacity axis it shows up as a
+# steady, roughly *straight* downward line rather than a curve that flattens early.
+# What to look for: loss falling monotonically with size, with no bounce back up.
+# What would falsify the story: an early plateau (more capacity stops helping) or a
+# U-turn (bigger models doing *worse* - the classic sign of overfitting). On this
+# toy the points should march downward, the miniature echo of the real-world
+# finding that simply scaling parameters, data, and compute reliably lowers loss.
 
 # %%
 widths = [2, 4, 8, 16, 32, 64]

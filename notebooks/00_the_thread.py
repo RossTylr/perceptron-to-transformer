@@ -29,9 +29,32 @@
 # - **C - objective:** logic-by-hand -> error -> next-token -> human preference -> verifiable reward
 
 # %% [markdown]
+# ### What "data-dependent" means, concretely
+# The whole thread is one idea stretched across 80 years, so it is worth pinning
+# down. A computation is *more data-dependent* when more of **what the machine
+# does** is decided by the input rather than fixed in advance:
+# - **1943 hand-set weights** - a human picks the numbers; the same wiring runs on
+#   every input. Zero data-dependence.
+# - **1958 learned weights** - the numbers are found from training data, but once
+#   training stops they are frozen; every input meets the same fixed weights.
+# - **2017 input-conditioned weights (attention)** - the *connection strengths are
+#   recomputed for each input*. Two different sentences induce two different
+#   wirings. This is the pivot.
+# - **2021 input-conditioned routing (MoE)** - the input also decides *which
+#   sub-network* runs at all.
+# - **2025 input-conditioned compute (reasoning)** - the input decides *how long
+#   the machine thinks* before answering.
+#
+# Keep that ladder of "what the input gets to decide" in mind; every rung below
+# climbs exactly one step of it.
+
+# %% [markdown]
 # ## The spine: one task ladder, threaded through every model
 # `perceptron_to_transformer.tasks` exposes four toy problems of rising difficulty. Every
-# architecture in the repo is tested on the *same* ladder.
+# architecture in the repo is tested on the *same* ladder. Using one ladder for
+# all eight decades is the trick that makes inheritance *visible*: when the model
+# changes but the task is held fixed, any change in the result is caused by the
+# architecture alone.
 
 # %%
 import os, sys
@@ -82,6 +105,18 @@ print("targets:\n", y, " <- the rule to learn is '+1 mod V'")
 # RAIE discipline: every result must reproduce under `seed=42`. The sentinel
 # runs each generator **twice** and SHA-256-compares the outputs. It *reports*;
 # it never mutates or silently 'fixes' state.
+#
+# **How to read the output below.** Each line runs one task generator twice and
+# hashes the result both times. `sha256[:12]` is the first 12 hex characters of
+# that fingerprint - a 48-bit digest of the entire output array. The point is not
+# the value of the hash but that *the two runs produce the same one*: a single
+# flipped bit anywhere in the output would cascade into a completely different
+# digest (that avalanche property is exactly what a cryptographic hash is for).
+# So `deterministic=True` is a claim you can trust: "re-running this changed
+# nothing." Why a *sensor* and not an *actuator*? A tool that silently re-seeded
+# or patched state to force agreement would hide the very non-determinism we want
+# to catch. This one only looks and reports - if something drifts, it tells you
+# and stops, rather than papering over it.
 
 # %%
 for name, fn in tasks.LADDER.items():

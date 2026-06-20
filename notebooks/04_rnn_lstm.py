@@ -37,6 +37,20 @@ seed_everything(42); viz.apply_minard_style()
 # %% [markdown]
 # ## A vanilla RNN forgets as the gap grows
 # Train one small RNN per gap on length-50 sequences (this is the heaviest cell).
+#
+# **The task, and what to watch.** `recall(gap=k)` asks the network to output the
+# token it saw `k` steps before the end - pure memory, nothing to compute. An RNN
+# reads left to right, overwriting one fixed-size hidden state `h` at every step:
+# `h_t = tanh(W h_{t-1} + U x_t)`. The clue at step `t-k` has to survive `k` rounds
+# of being mashed together with everything since. Watch the printed accuracies fall
+# as `gap` grows, and note the `correlation(gap, accuracy)` line: it should come out
+# **negative** - farther back means worse recall. Chance is 1/10 (ten-symbol vocab),
+# the floor the curve sinks toward.
+#
+# *Gloss - BPTT.* "Backprop through time" is ordinary backprop applied to the RNN
+# *unrolled* into one deep feed-forward net, one layer per timestep. A length-50
+# sequence is effectively a 50-layer network sharing the same weights - which is
+# exactly why the gradient has so far to travel, and so much to decay along the way.
 
 # %%
 gaps = [2, 10, 20, 30, 40]
@@ -58,6 +72,36 @@ plt.show()
 
 # %% [markdown]
 # ## The mechanism: vanishing vs preserved signal
+# Accuracy falling is the *symptom*; this probe shows the *cause*. We measure how
+# much the hidden state at the final step still depends on the input at step 0 - the
+# "sensitivity" - as the sequence length `L` grows.
+#
+# **Reading the two sensitivity arrays as geometric decay.** Look at the printed
+# `RNN sensitivity` list across lengths `[2, 5, 10, 20, 40]`: each entry is a small
+# fraction of the previous one, shrinking by a roughly *constant ratio* per step.
+# That constant-ratio shrinkage is the signature of **geometric (exponential) decay**
+# - the signal from step 0 does not fade linearly, it is repeatedly multiplied by a
+# factor below 1 and so collapses toward zero. The `LSTM sensitivity` list, by
+# contrast, stays near its starting value: the early input is still legible at
+# `L=40`.
+#
+# *Gloss - why it decays (Jacobians and spectral radius).* Propagating influence
+# across one RNN step multiplies by that step's Jacobian (the matrix of partial
+# derivatives `d h_t / d h_{t-1}`). Across `L` steps you multiply `L` of them. The
+# **spectral radius** is the largest factor by which such a matrix can stretch a
+# vector; for a stable `tanh` RNN it is below 1, so a product of `L` of them shrinks
+# like `(radius)^L` - vanishing exponentially. That same product is what carries the
+# *gradient* backward, so the network also cannot *learn* long-range links: the
+# vanishing-gradient problem and the forgetting are one phenomenon seen from two
+# ends.
+#
+# *Gloss - the LSTM's fix (constant error carousel).* The LSTM adds a separate
+# memory lane `c` updated *additively*: `c_t = f * c_{t-1} + i * g`, where the
+# forget gate `f` is between 0 and 1. When the network learns to set `f` near 1, the
+# update is almost `c_t = c_{t-1} + (something)` - a near-identity path that *adds*
+# rather than *multiplies*, so old information rides along undamped. That protected
+# additive highway is the "constant error carousel," and it is why the LSTM's
+# sensitivity curve stays flat where the RNN's nosedives.
 
 # %%
 Ls = [2, 5, 10, 20, 40]

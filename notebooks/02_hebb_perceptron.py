@@ -31,6 +31,26 @@ seed_everything(42); viz.apply_minard_style()
 
 # %% [markdown]
 # ## Train on AND (separable) and XOR (not)
+#
+# **The learning rule, walked once.** The perceptron update is
+# `w += lr * (y - y_hat) * x`, applied one example at a time. Read the error term
+# `(y - y_hat)`:
+# - guess correct (`y_hat == y`) -> error is `0` -> `w` unchanged. Leave it alone.
+# - should have fired but didn't (`y=1, y_hat=0`) -> error `+1` -> `w += lr * x`,
+#   nudging the weights *toward* this input so the dot product grows next time.
+# - fired but shouldn't have (`y=0, y_hat=1`) -> error `-1` -> `w -= lr * x`,
+#   pushing the weights *away*.
+#
+# *Concrete step.* Start `w = [0, 0]`, `lr = 0.1`, and present AND's `(1,1) -> 1`.
+# The unit computes `0` (wrong, should be 1), so `w += 0.1 * [1,1] = [0.1, 0.1]`.
+# The boundary has shifted a hair toward classifying `(1,1)` as a 1. Repeat over
+# the data and, *if a separating line exists*, the weights converge to one.
+#
+# *Gloss - Hebb's role.* "Cells that fire together wire together" is the older,
+# unsupervised ancestor: strengthen `w[i]` in proportion to how often input `i`
+# and the output are co-active. Rosenblatt's rule above is the *supervised*
+# sharpening of that instinct - it only moves the weights when the output is
+# **wrong**, and it knows which way to move because it has the label `y`.
 
 # %%
 Xa, ya = tasks.logic_gate("and"); ya = ya.astype(int)
@@ -46,6 +66,17 @@ fig = viz.decision_boundary([p_and, p_xor], Xx, yx,
                             "One straight line: fine for AND, hopeless for XOR")
 plt.show()
 
+# %% [markdown]
+# **Reading the two plots.** The decision-boundary panel shows the single straight
+# line each perceptron settled on. For AND the line cleanly quarters off the lone
+# `(1,1)` corner - solved. For XOR there is no good line to find, so the one shown
+# is an arbitrary compromise that still mislabels a point. The learning curve below
+# tells the same story over time: AND's accuracy climbs to 1.0 and *stays* there
+# (the weights stop moving once every point is correct, because the error term is
+# zero everywhere). XOR's accuracy never settles - it **oscillates**, because there
+# is always at least one misclassified point still pushing the weights, and fixing
+# it re-breaks another. The update rule has no stable resting place to converge to.
+
 # %%
 fig = viz.curve({"AND accuracy": (range(1, len(p_and.history) + 1), p_and.history),
                  "XOR accuracy": (range(1, len(p_xor.history) + 1), p_xor.history)},
@@ -54,6 +85,13 @@ plt.show()
 
 # %% [markdown]
 # ## Hypothesis check - H2
+# *Gloss - the convergence theorem.* Rosenblatt proved the perceptron rule is
+# guaranteed to find a separating line in a *finite* number of steps - but only
+# **if one exists**. XOR is the standing counterexample: no line exists, so the
+# theorem's premise fails and training runs forever without converging. H2 makes
+# that concrete by asserting XOR accuracy stays at or below 0.75 (the same 3-of-4
+# ceiling from notebook 01 - learning a single line cannot beat what the best
+# hand-set line could already do).
 
 # %%
 acc = p_xor.history[-1]
